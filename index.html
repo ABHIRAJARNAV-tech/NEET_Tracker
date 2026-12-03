@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="space"><head>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEET Revision OS — ULTIMATE PRO</title>
@@ -9391,6 +9393,41 @@ window.addEventListener('resize', () => {
 });
 
 renderAll();
+  // Firebase Realtime Database Configuration & Sync
+const firebaseConfig = {
+  apiKey: "AIzaSyC6kYgism7nFRK1/uhm4JWNKj01ejb970o",
+  authDomain: "neet-tracker-2028.firebaseapp.com",
+  databaseURL: "https://neet-tracker-2028-default-rtdb.asia-south1.firebasedatabase.app",
+  projectId: "neet-tracker-2028",
+  storageBucket: "neet-tracker-2028.firebasestorage.app",
+  messagingSenderId: "171573390450",
+  appId: "1:171573390450:web:70391953d93fef8f8466eb"
+};
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const rtdb = firebase.database().ref('neet_os_state');
+
+const _baseSaveDB = saveDB;
+let isSyncingFromCloud = false;
+
+saveDB = function() {
+  _baseSaveDB();
+  if (!isSyncingFromCloud) {
+    rtdb.set(db).catch(err => console.error("Cloud sync error:", err));
+  }
+};
+
+rtdb.on('value', snapshot => {
+  const cloudData = snapshot.val();
+  if (cloudData && cloudData._ts && (!db._ts || cloudData._ts > db._ts)) {
+    isSyncingFromCloud = true;
+    db = loadDB(cloudData);
+    renderAll();
+    isSyncingFromCloud = false;
+  }
+});
 </script>
 
 
