@@ -7622,7 +7622,7 @@ function renderDashboard() {
   const filtered = allTasks.filter(t => {
     if (t.done) return false;
     if (ovTaskFilterMode === 'today') {
-      return t.date === ds;
+      return t.date <= ds;
     }
     if (ovTaskFilterMode === 'upcoming') {
       return t.date > ds && t.date <= plus(refDate, 7);
@@ -8648,7 +8648,8 @@ function smartBacklogPlan() {
   units.sort((a, b) => (rank[a.b.priority] ?? 1) - (rank[b.b.priority] ?? 1) || (a.b.target || '9999').localeCompare(b.b.target || '9999'));
   let perDay = Math.max(1, +settings.perDay || 3);
   const customStart = getSlotStart();
-  let cursor = today() > customStart ? today() : customStart;
+  const realToday = today();
+  let cursor = realToday;
   if (settings.mode === 'deadline' && settings.deadline) {
     const days = Math.max(1, Math.ceil((dateObj(settings.deadline) - dateObj(cursor)) / 86400000) + 1);
     perDay = Math.max(1, Math.ceil(units.length / days));
