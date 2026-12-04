@@ -753,7 +753,10 @@ td{font-size:13px}
       <div class="between">
         <h2>1-Slot Daily Revision Scheduler</h2>
         <div class="row">
-          <span class="tag blue">Starts 30 Nov 2026</span>
+          <div class="countdown-chip" title="Change 1-Slot Revision Start Date">
+  <span>📅 Starts:</span>
+  <input type="date" id="oneSlotStartInput" value="2026-11-30" onchange="updateOneSlotStartDate(this.value)">
+</div>
           <button class="sm primary" onclick="openWeeklyScheduleModal()">✎ Edit 1-Slot Weekly Schedule</button>
           <button class="sm" onclick="openQueueManagerModal()">⚙ Manage Queues</button>
         </div>
@@ -6764,7 +6767,10 @@ const CANONICAL_SIGS = new Set(ORIGINAL_281.map(x => `${x.subject}||${x.chapter}
 
 const KEY = 'neet_revision_os_pw135_v1';
 const SUBS = ['Botany', 'Zoology', 'Chemistry', 'Physics'];
-const SLOT_START = '2026-11-30';
+const DEFAULT_SLOT_START = '2026-11-30';
+function getSlotStart() {
+  return (typeof db !== 'undefined' && db && db.oneSlotStartDate) ? db.oneSlotStartDate : DEFAULT_SLOT_START;
+}
 const CLASS_CAL_START = '2026-11-29', DEFAULT_CLASS_CAL_END = '2027-02-03';
 const SUB_SLOT_CLASS = { Botany: 'bot', Zoology: 'zoo', Chemistry: 'chem', Physics: 'phy' };
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -7062,8 +7068,8 @@ function generateOneSlotSchedule(toDate) {
     };
   });
 
-  let cur = SLOT_START;
-  const limit = toDate || plus(today() > SLOT_START ? today() : SLOT_START, 60);
+  let cur = getSlotStart();
+  const limit = toDate || plus(today() > getSlotStart() ? today() : getSlotStart(), 60);
   while (cur <= limit) {
     const dow = dateObj(cur).getDay();
     const plan = planForOneSlotDay(dow);
@@ -7345,7 +7351,7 @@ function renderNeet2028Countdown() {
 }
 
 function getUnifiedRevisions() {
-  const horizon = plus(today() > SLOT_START ? today() : SLOT_START, 45);
+  const horizon = plus(today() > getSlotStart() ? today() : getSlotStart(), 45);
   const oneSlot = generateOneSlotSchedule(horizon).map(t => ({
     uid: '1s-' + t.checkKey,
     sourceLabel: `1-Slot · Cycle ${t.cycle}`,
@@ -7395,7 +7401,7 @@ function setOvTaskFilter(mode, btn) {
 // 6. Backlog
 function getDailyTasksCombined() {
   const ds = today();
-  const refDate = ds < SLOT_START ? SLOT_START : ds;
+  const refDate = ds < getSlotStart() ? getSlotStart() : ds;
   const horizon = plus(refDate, 14);
   const tasks = [];
 
@@ -7610,7 +7616,7 @@ function renderDashboard() {
   renderNeet2028Countdown();
 
   const ds = today();
-  const refDate = ds < SLOT_START ? SLOT_START : ds;
+  const refDate = ds < getSlotStart() ? getSlotStart() : ds;
   const allTasks = getDailyTasksCombined();
 
   const filtered = allTasks.filter(t => {
@@ -7731,8 +7737,10 @@ function inlineAddQueueChapter(sub) {
 }
 
 function renderOneSlotTab() {
+  const startInp = document.getElementById('oneSlotStartInput');
+  if (startInp && startInp.value !== getSlotStart()) startInp.value = getSlotStart();
   const ds = today();
-  const refDate = ds < SLOT_START ? SLOT_START : ds;
+  const refDate = ds < getSlotStart() ? getSlotStart() : ds;
   const all = generateOneSlotSchedule(plus(refDate, 45));
   const todaySlots = all.filter(t => t.date === refDate);
   const overdueSlots = all.filter(t => t.date < ds && !t.done);
@@ -8639,7 +8647,7 @@ function smartBacklogPlan() {
   const rank = { High: 0, Medium: 1, Low: 2 };
   units.sort((a, b) => (rank[a.b.priority] ?? 1) - (rank[b.b.priority] ?? 1) || (a.b.target || '9999').localeCompare(b.b.target || '9999'));
   let perDay = Math.max(1, +settings.perDay || 3);
-  let cursor = today() > SLOT_START ? today() : SLOT_START;
+  let cursor = today() > getSlotStart() ? today() : getSlotStart();
   if (settings.mode === 'deadline' && settings.deadline) {
     const days = Math.max(1, Math.ceil((dateObj(settings.deadline) - dateObj(cursor)) / 86400000) + 1);
     perDay = Math.max(1, Math.ceil(units.length / days));
@@ -8693,7 +8701,7 @@ function renderBacklogs() {
 }
 
 // ── 9. CALENDAR & CHARTS ──
-let calYear = 2026, calMonth = 11, selectedCalDate = today() >= SLOT_START ? today() : SLOT_START;
+let calYear = 2026, calMonth = 11, selectedCalDate = today() >= getSlotStart() ? today() : getSlotStart();
 function changeMonth(delta) {
   const d = new Date(calYear, calMonth + delta, 1);
   calYear = d.getFullYear();
@@ -8703,6 +8711,12 @@ function changeMonth(delta) {
 function selectCalendarDate(ds) {
   selectedCalDate = ds;
   renderCalendar();
+}
+
+function updateOneSlotStartDate(val) {
+  if (!val) return;
+  db.oneSlotStartDate = val;
+  saveDB();
 }
 
 function updatePwClassEndDate(val) {
@@ -8862,7 +8876,7 @@ function renderCalendar() {
   start.setDate(1 - first.getDay());
   document.getElementById('calendarMonth').textContent = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
-  const oneSlot = generateOneSlotSchedule(plus(SLOT_START, 120));
+  const oneSlot = generateOneSlotSchedule(plus(getSlotStart(), 120));
   const curOcc = currentChapterOccurrences();
   const backs = smartBacklogPlan();
 
@@ -8952,7 +8966,7 @@ function renderAnalyticsCharts() {
   const z2 = chartCanvas('revisionChart');
   if (z2) {
     const { x, w, h } = z2;
-    const all = getUnifiedRevisions().filter(r => r.date <= plus(today() > SLOT_START ? today() : SLOT_START, 14));
+    const all = getUnifiedRevisions().filter(r => r.date <= plus(today() > getSlotStart() ? today() : getSlotStart(), 14));
     const done = all.filter(r => r.done).length;
     const tot = Math.max(1, all.length);
     x.clearRect(0, 0, w, h);
