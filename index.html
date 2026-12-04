@@ -7712,21 +7712,30 @@ function renderDashboard() {
     }).join('') || '<div class="empty">No pending tasks in this tab for today!</div>';
   }
 
-  const subBox = document.getElementById('overviewSubjects');
+const subBox = document.getElementById('overviewSubjects');
   if (subBox) {
     subBox.innerHTML = SUBS.map((s, i) => {
       const tot = db.classes.filter(c => c.subject === s).length;
       const done = db.classes.filter(c => c.subject === s && c.status === 'completed').length;
       const pct = tot ? Math.round((done / tot) * 100) : 0;
-      const curName = db.currentChapters[s] || 'Log Manual Class to set';
+      const curName = db.currentChapters[s] || 'No active chapter set';
       const qLen = (db.twoSlotQueues[s] || []).length;
-      return `<div style="margin:11px 0">
-        <div class="between">
-          <b>${s}</b>
-          <span class="small">Current: <b>${esc(curName)}</b> · 1-Slot Queue: ${qLen} ch · ${done}/${tot} lec</span>
+      return `
+        <div style="background:var(--surface2); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px;">
+          <div class="between" style="align-items:flex-start; margin-bottom:6px;">
+            <div>
+              <span class="tag" style="background:color-mix(in srgb, ${palette[i]} 16%, var(--surface)); color:${palette[i]}; margin-bottom:4px; display:inline-block;">${s}</span>
+              <div style="font-size:13.5px; font-weight:700; color:var(--text);">${esc(curName)}</div>
+            </div>
+            <div style="text-align:right;">
+              <span style="font-size:12px; font-weight:800; color:${palette[i]};">${pct}%</span>
+              <div class="small" style="font-size:10.5px;">${done}/${tot} lec</div>
+            </div>
+          </div>
+          <div class="small" style="margin-bottom:8px; color:var(--muted); font-size:11.5px;">1-Slot Queue: <b>${qLen} chapters</b></div>
+          <div class="bar" style="height:6px;"><i style="width:${pct}%; background:${palette[i]};"></i></div>
         </div>
-        <div class="bar" style="margin-top:4px"><i style="width:${pct}%;background:${palette[i]}"></i></div>
-      </div>`;
+      `;
     }).join('');
   }
 
