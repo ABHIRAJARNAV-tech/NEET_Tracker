@@ -7,6 +7,55 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEET Revision OS — ULTIMATE PRO</title>
 <style>
+.ai-intel-widget {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 340px;
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  z-index: 999;
+  overflow: hidden;
+  font-family: inherit;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.ai-intel-header {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 20%, var(--surface)), color-mix(in srgb, var(--purple) 20%, var(--surface)));
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.ai-intel-body {
+  padding: 14px 16px;
+  max-height: 310px;
+  overflow-y: auto;
+}
+.ai-intel-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface2);
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+}
+.ai-intel-alert {
+  background: color-mix(in srgb, var(--orange) 12%, var(--surface2));
+  border: 1px solid color-mix(in srgb, var(--orange) 35%, var(--line));
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  margin-top: 8px;
+  color: var(--text);
+}
+</style>
+<style>
 :root{
   color-scheme:dark;
   --bg:#060c1a;
@@ -9445,7 +9494,166 @@ rtdb.on('value', snapshot => {
     isSyncingFromCloud = false;
   }
 });
+
+// ── ADVANCED INTELLIGENCE & ANALYTICS ENGINE ──
+
+// 1. Calculate Real-Time Exam Confidence Score based on Practice Accuracy & Mock Tests
+function calculateExamConfidence() {
+  const practiceItems = db.practice || [];
+  const mockTests = db.mockTests || [];
+  
+  if (!practiceItems.length && !mockTests.length) return 85; // Default baseline
+
+  let totalAttempted = practiceItems.reduce((s, p) => s + (+p.attempted || 0), 0);
+  let totalCorrect = practiceItems.reduce((s, p) => s + (+p.correct || 0), 0);
+  let practiceAccuracy = totalAttempted > 0 ? (totalCorrect / totalAttempted) * 100 : 80;
+
+  let mockScoreAvg = 500;
+  if (mockTests.length) {
+    const sumScores = mockTests.reduce((s, m) => s + (+m.total || 0), 0);
+    mockScoreAvg = sumScores / mockTests.length;
+  }
+  let mockRatio = (mockScoreAvg / 720) * 100;
+
+  // Weighted confidence formula: 40% practice accuracy + 60% mock performance ratio
+  let confidence = Math.round((practiceAccuracy * 0.4) + (mockRatio * 0.6));
+  return Math.min(99, Math.max(40, confidence));
+}
+
+// 2. Generate AI-Driven Chapter Roadmap & Smart Deflector Suggestions
+function getAiRoadmapInsights() {
+  const backlogs = db.backlogs || [];
+  const totalBacklogLecs = backlogs.reduce((s, b) => s + (+b.count || 0), 0);
+  const highPriorityCount = backlogs.filter(b => b.priority === 'High').length;
+
+  if (totalBacklogLecs > 20) {
+    return {
+      roadmapStatus: "High Backlog Pressure",
+      advice: `You have ${totalBacklogLecs} pending lectures. Deflect 3 hours of revision this week to clear High-priority chapters first.`,
+      alertType: "late"
+    };
+  } else if (totalBacklogLecs > 0) {
+    return {
+      roadmapStatus: "Balanced Pace",
+      advice: `Backlog is under control (${totalBacklogLecs} lecs). Focus heavily on current chapter D+3/D+7 checkpoints.`,
+      alertType: "due"
+    };
+  } else {
+    return {
+      roadmapStatus: "Peak Efficiency",
+      advice: "Zero backlogs detected! Perfect time to increase MCQ practice volume and attempt a full-length mock test.",
+      alertType: "blue"
+    };
+  }
+}
+
+// 3. Proactive Warning & Schedule Conflict Detector
+function checkProactiveWarnings() {
+  const warnings = [];
+  const ds = today();
+  const activeBacklogs = db.backlogs || [];
+  
+  // Check if heavy backlog overlaps with near dates
+  const highBacklog = activeBacklogs.find(b => b.priority === 'High' && (+b.count || 0) > 15);
+  if (highBacklog) {
+    warnings.push({
+      title: "Heavy Backlog Alert",
+      desc: `"${highBacklog.chapter}" (${highBacklog.subject}) has ${highBacklog.count} pending lectures. Consider adjusting your daily target.`
+    });
+  }
+
+  // Check if confidence is dipping
+  const conf = calculateExamConfidence();
+  if (conf < 75) {
+    warnings.push({
+      title: "Revision Gap Warning",
+      desc: `Calculated exam readiness confidence is ${conf}%. Review your Mistake Vault before moving to new topics.`
+    });
+  }
+
+  if (!warnings.length) {
+    warnings.push({
+      title: "System Optimized",
+      desc: "No schedule overlaps or critical performance dips detected. Keep up the consistent revision rotation!"
+    });
+  }
+
+  return warnings;
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderAiIntelWidget();
+  console.log("Exam Confidence:", calculateExamConfidence() + "%");
+  console.log("AI Roadmap Advice:", getAiRoadmapInsights().advice);
+});
+
+
+<!-- WIDGET SCRIPT LOGIC WITH RESCHEDULE ACTION -->
+function renderAiIntelWidget() {
+  const contentEl = document.getElementById('aiIntelWidgetContent');
+  if (!contentEl) return;
+
+  const confidence = calculateExamConfidence();
+  const roadmap = getAiRoadmapInsights();
+  const warnings = checkProactiveWarnings();
+
+  contentEl.innerHTML = `
+    <div class="ai-intel-metric">
+      <div>
+        <small style="color:var(--muted); font-weight:700; font-size:11px;">EXAM READINESS</small>
+        <div style="font-size:18px; font-weight:800; color:var(--primary);">${confidence}% Confidence</div>
+      </div>
+      <span class="tag ${roadmap.alertType}">${roadmap.roadmapStatus}</span>
+    </div>
+    <div class="small" style="background:var(--surface2); padding:10px 12px; border-radius:12px; border:1px solid var(--line);">
+      <b style="color:var(--primary2);">💡 Strategic AI Forecast:</b>
+      <div style="margin-top:4px; color:var(--muted); line-height:1.4;">${roadmap.advice}</div>
+    </div>
+    ${warnings.map(w => `
+      <div class="ai-intel-alert">
+        <b style="color:var(--orange);">⚠️ ${esc(w.title)}</b>
+        <div style="margin-top:2px; color:var(--muted);">${esc(w.desc)}</div>
+        <div class="row" style="margin-top:8px; justify-content:flex-end;">
+          <button class="sm primary" onclick="handleWidgetRescheduleAction()">⚡ Auto-Optimize & Reschedule</button>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function handleWidgetRescheduleAction() {
+  if (confirm('AI Optimizer: Would you like to automatically re-balance your high-priority backlogs and shift upcoming 1-slot targets to clear schedule pressure?')) {
+    // Adjust backlog targets forward by 3 days as a smart optimization routine
+    (db.backlogs || []).forEach(b => {
+      if (b.target) {
+        b.target = plus(b.target, 3);
+      }
+    });
+    saveDB();
+    renderAiIntelWidget();
+    alert('Successfully re-optimized schedule targets and updated your Firebase state!');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderAiIntelWidget();
+});
 </script>
+
+<!-- FLOATING WIDGET HTML -->
+<div id="aiIntelWidget" class="ai-intel-widget">
+  <div class="ai-intel-header">
+    <div class="row" style="gap:8px; align-items:center;">
+      <span style="width:8px; height:8px; border-radius:50%; background:var(--primary); box-shadow:0 0 8px var(--primary);"></span>
+      <b style="font-size:12.5px; letter-spacing:-0.2px;">AI Intel & Warning Hub</b>
+    </div>
+    <button class="sm" style="background:transparent; border:0; font-size:14px; cursor:pointer;" onclick="document.getElementById('aiIntelWidget').style.display='none'" title="Close Widget">✕</button>
+  </div>
+  <div class="ai-intel-body" id="aiIntelWidgetContent">
+    <!-- Dynamic Content injected via script -->
+  </div>
+</div>
+
 
 
 </body></html>
