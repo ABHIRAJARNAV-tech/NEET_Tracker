@@ -2121,6 +2121,7 @@ function loadDB(injectedObj) {
   if (!x.classCalEnd) x.classCalEnd = DEFAULT_CLASS_CAL_END;
   if (!x.oneSlotWeeklyPlan) x.oneSlotWeeklyPlan = buildDefaultOneSlotWeeklyPlan();
   if (!x.pwClassWeeklyPlan) x.pwClassWeeklyPlan = buildDefaultPwClassWeeklyPlan();
+  if (!x.studyLogs || typeof x.studyLogs !== 'object') x.studyLogs = {};
   return x;
 }
 
@@ -4523,8 +4524,17 @@ function renderAnalyticsCharts() {
 }
 
 // ── 14. STUDY TIMER, POMODORO, AMBIENT AUDIO & BACKUP ──
-function studyStore() { try { return JSON.parse(localStorage.getItem('neet_study_sessions') || '[]'); } catch (e) { return []; } }
-let studyRun = null, studyTick = null;
+function studyStore() {
+  const logs = (db && db.studyLogs) ? db.studyLogs : {};
+  return Object.entries(logs).map(([date, hours]) => ({ date, hours: Number(hours) || 0 }));
+}
+
+function addStudyHours(dateStr, hrs) {
+  if (!db.studyLogs || typeof db.studyLogs !== 'object') db.studyLogs = {};
+  const prev = Number(db.studyLogs[dateStr]) || 0;
+  db.studyLogs[dateStr] = +(prev + Number(hrs)).toFixed(2);
+  saveDB();
+}
 
 function syncTimerFabBadge() {
   const fab = document.getElementById('timerFabBtn');
@@ -4559,15 +4569,12 @@ function studyStart() {
 }
 function studyStop() {
   if (!studyRun) return;
-  const hrs = (Date.now() - studyRun) / 3600000;
-  const arr = studyStore();
-  arr.push({ date: today(), hours: +Math.max(0.01, hrs).toFixed(2) });
-  localStorage.setItem('neet_study_sessions', JSON.stringify(arr));
+  const hrs = Math.max(0.01, (Date.now() - studyRun) / 3600000);
+  addStudyHours(today(), hrs);
   studyReset();
   renderStudyHours();
   renderStreakHeatmap();
-  renderHomeDashboard();
-  showToast(`✓ Saved ${Math.max(0.01, hrs).toFixed(2)}h to today's study goal`);
+  showToast(`✓ Saved ${hrs.toFixed(2)}h to today's study goal`);
 }
 function studyReset() {
   studyRun = null;
@@ -4580,13 +4587,10 @@ function saveManualStudy() {
   const d = document.getElementById('manualStudyDate').value || today();
   const h = +document.getElementById('manualStudyHours').value;
   if (!isFinite(h) || h <= 0) return showToast('Enter valid study hours.', true);
-  const arr = studyStore();
-  arr.push({ date: d, hours: h });
-  localStorage.setItem('neet_study_sessions', JSON.stringify(arr));
+  addStudyHours(d, h);
   document.getElementById('manualStudyHours').value = '';
   renderStudyHours();
   renderStreakHeatmap();
-  renderHomeDashboard();
   showToast(`✓ Logged ${h}h study session for ${d}`);
 }
 function renderStudyHours() {
@@ -5069,10 +5073,26 @@ try {
 
     rtdb.on('value', snapshot => {
       const cloudData = snapshot.val();
-      if (cloudData && cloudData._ts && (!db._ts || cloudData._ts > db._ts)) {
+      if (!cloudData) return;
+      const cloudNewer = cloudData._ts && (!db._ts || cloudData._ts > db._ts);
+      const studyLogsChanged = cloudData.studyLogs &&
+        JSON.stringify(cloudData.studyLogs) !== JSON.stringify(db.studyLogs || {});
+
+      if (cloudNewer) {
         isSyncingFromCloud = true;
         db = loadDB(cloudData);
+        try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
         renderAll();
+        renderStudyHours();
+        renderStreakHeatmap();
+        isSyncingFromCloud = false;
+      } else if (studyLogsChanged) {
+        isSyncingFromCloud = true;
+        db.studyLogs = { ...(db.studyLogs || {}), ...cloudData.studyLogs };
+        try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+        renderHomeDashboard();
+        renderStudyHours();
+        renderStreakHeatmap();
         isSyncingFromCloud = false;
       }
     });
